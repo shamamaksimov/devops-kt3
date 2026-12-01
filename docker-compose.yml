@@ -1,0 +1,47 @@
+services:
+  controller:
+    build: ./controller
+    container_name: ansible-controller
+    hostname: controller
+    volumes:
+      - ./ansible:/ansible
+    working_dir: /ansible
+    tty: true
+    stdin_open: true
+    networks:
+      - ansible-net
+    depends_on:
+      - target1
+      - target2
+
+  target1:
+    build: ./target
+    container_name: target1
+    hostname: target1
+    privileged: true
+    ports:
+      - "9091:9090"
+    networks:
+      - ansible-net
+    volumes:
+      - target1-docker-data:/var/lib/docker
+      
+  target2:
+    build: ./target
+    container_name: target2
+    hostname: target2
+    privileged: true
+    ports:
+      - "9092:9090"
+    networks:
+      - ansible-net
+    volumes:
+      - target2-docker-data:/var/lib/docker        
+
+networks:
+  ansible-net:
+    driver: bridge
+    
+volumes:
+  target1-docker-data:
+  target2-docker-data: 

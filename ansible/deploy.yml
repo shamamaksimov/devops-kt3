@@ -1,0 +1,53 @@
+- name: Deploy Prometheus on target hosts
+  hosts: targets
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Install Docker and Compose
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+
+    - name: Check Docker Engine connection
+      ansible.builtin.command:
+        cmd: docker info
+      changed_when: false
+
+    - name: Create deployment directory
+      ansible.builtin.file:
+        path: /opt/devops-final
+        state: directory
+        mode: "0755"
+
+    - name: Copy docker-compose.yml
+      ansible.builtin.copy:
+        src: docker-compose.yml
+        dest: /opt/devops-final/docker-compose.yml
+        mode: "0644"
+
+    - name: Copy prometheus.yml
+      ansible.builtin.copy:
+        src: prometheus.yml
+        dest: /opt/devops-final/prometheus.yml
+        mode: "0644"
+
+    - name: Start Prometheus stack
+      community.docker.docker_compose_v2:
+        project_src: /opt/devops-final
+        project_name: "prometheus_{{ inventory_hostname }}"
+        state: present
+
+    - name: Check Docker Compose status
+      ansible.builtin.command:
+        cmd: docker compose -p prometheus_{{ inventory_hostname }} ps
+        chdir: /opt/devops-final
+      register: compose_status
+      changed_when: false
+
+    - name: Display stack status
+      ansible.builtin.debug:
+        var: compose_status.stdout_lines
